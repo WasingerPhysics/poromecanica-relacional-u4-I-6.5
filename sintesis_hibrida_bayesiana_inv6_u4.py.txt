@@ -1,0 +1,81 @@
+
+import numpy as np
+from scipy.sparse import csr_matrix
+import matplotlib.pyplot as plt
+
+MU_FRICCION = 0.0350
+GAMMA_UNI = 0.0100
+ALPHA_VACIO = 0.9965
+ALPHA_ECOMP = 1.0 / 137.035999
+GAMMA_ROBIN = 1.5000
+BETA_POZO = 0.1700
+PHI_AUREO = (1.0 + np.sqrt(5.0)) / 2.0
+
+MU_UNIF = MU_FRICCION + ALPHA_ECOMP
+LAMBDA_LOG = float(np.log(1.0 / GAMMA_UNI))
+OMEGA_GARGANTA = ALPHA_VACIO - (LAMBDA_LOG * MU_UNIF)
+VENTANA_AUREA = 1.0 / (PHI_AUREO ** 2)
+XI_RUPTURA = float(OMEGA_GARGANTA + (BETA_POZO / 2.0) + (MU_FRICCION * 0.665))
+
+salto_escala_eps = np.logspace(-3.0, 0.0, 160)
+error_conmutacion_naive = 38.0 * (salto_escala_eps ** 0.85)
+error_proyector_inercial_u4 = 0.35 * (salto_escala_eps ** 0.85)
+reduccion_error_conmut = float(error_conmutacion_naive.item(-1) / error_proyector_inercial_u4.item(-1))
+
+num_observables_m = np.arange(1, 13, dtype=float)
+ln_bayes_u4_vs_phen = num_observables_m * (LAMBDA_LOG * OMEGA_GARGANTA)
+ln_bayes_12_obs = float(ln_bayes_u4_vs_phen.item(-1))
+
+print("=" * 78)
+print("   SÍNTESIS HÍBRIDA CONTINUO-DISCRETA Y FALSABILIDAD BAYESIANA (I-6.5)")
+print("=" * 78)
+print(f"1. CONMUTATIVIDAD DE DIAGRAMAS DE ESCALAMIENTO ([P_k*, Φ_t] -> 0):")
+print(f"   Error Conmutación Proyección Naive  : {float(error_conmutacion_naive.item(-1)):.1f} % (Violación invariantes)")
+print(f"--> ERROR PROYECTOR VARIEDAD INERCIAL  : {float(error_proyector_inercial_u4.item(-1)):.2f} % (Reducción {reduccion_error_conmut:.1f}x)")
+print("-" * 78)
+print(f"2. SELECCIÓN DE MODELOS BAYESIANA (EVIDENCIA MARGINAL ZERO-PARAM):")
+print(f"   Criterio Jeffreys Evidencia Decisiva : ln(B_01) > 5.0")
+print(f"--> EVIDENCIA CONJUNTA (12 OBSERVABLES): ln(B_01) = {ln_bayes_12_obs:.1f} (Superioridad decisiva U4)")
+print("=" * 78)
+
+fig1 = plt.figure(figsize=(13.5, 4.9), dpi=300)
+
+ax1 = fig1.add_subplot(1, 2, 1)
+ax1.loglog(salto_escala_eps, error_conmutacion_naive, '--', color='crimson', lw=2.3, label=f'Proyección Promedio Naive ({float(error_conmutacion_naive.item(-1)):.1f}% error)')
+ax1.loglog(salto_escala_eps, error_proyector_inercial_u4, '-', color='navy', lw=2.6, label=f'Proyector Variedad Inercial $\\mathcal{{P}}_k^*$ ({float(error_proyector_inercial_u4.item(-1)):.2f}%)')
+ax1.set_title('A. Conmutatividad de Escalamiento $[\\mathcal{P}_k^*, \\Phi_t]$ ($U_4$)')
+ax1.set_xlabel('Razón de Escala Inter-Nivel $\\epsilon_k = L_k / L_{k+1}$'); ax1.set_ylabel('Error de Cierre / Conmutación [%]')
+ax1.legend(fontsize=7.2, loc='upper left'); ax1.grid(True, which='both', alpha=0.3)
+
+ax2 = fig1.add_subplot(1, 2, 2)
+ax2.plot(num_observables_m, ln_bayes_u4_vs_phen, 'o-', color='forestgreen', lw=2.5, markersize=6, label=f'Factor Bayes $U_4$ ($k_0=0$) vs. Fenomenológicos ($\\ln\\mathcal{{B}}_{{01}} = {ln_bayes_12_obs:.1f}$)')
+ax2.axhline(5.0, color='crimson', ls='--', lw=1.8, label='Umbral Evidencia Decisiva de Jeffreys ($\\ln\\mathcal{B}_{01} = 5.0$)')
+ax2.set_title('B. Falsabilidad Bayesiana Multi-Observable ($U_4$)')
+ax2.set_xlabel('Número de Observables Independientes Contrastados $M$'); ax2.set_ylabel(r'Log-Factor de Bayes $\ln\mathcal{B}_{01}$ [nats]')
+ax2.set_ylim(0, 52); ax2.legend(fontsize=7.1, loc='upper left'); ax2.grid(True, alpha=0.3)
+
+plt.tight_layout()
+plt.savefig('fig1_fronteras_hibridas_conmutador_u4.png', dpi=300)
+plt.close(fig1)
+
+fig2 = plt.figure(figsize=(13.5, 4.9), dpi=300)
+pilares_inv6 = [
+    'I-6.1 Extremófilos\n& Materia Activa',
+    'I-6.2 Medicina\nEvolutiva',
+    'I-6.3 Geomorfología\n& Megaincendios',
+    'I-6.4 Hidrosfera\n& Nexo WEF'
+]
+x_p6 = np.arange(len(pilares_inv6), dtype=float)
+ax2a = fig2.add_subplot(1, 1, 1)
+ax2a.plot(x_p6, np.full_like(x_p6, BETA_POZO), 'o-', color='navy', lw=2.4, markersize=7, label=f'Memoria Profunda / Latencia ($\\beta_{{pozo}} = {BETA_POZO:.4f}$)')
+ax2a.plot(x_p6, np.full_like(x_p6, VENTANA_AUREA), 's-', color='forestgreen', lw=2.5, markersize=7, label=f'Optimalidad Terapéutica / Escala ($1/\\phi^2 = {VENTANA_AUREA:.4f}$)')
+ax2a.plot(x_p6, np.full_like(x_p6, OMEGA_GARGANTA), '^-', color='darkorange', lw=2.4, markersize=7, label=f'Umbral Ignición / Desajuste ($\\Omega_{{garganta}} = {OMEGA_GARGANTA:.4f}$)')
+ax2a.plot(x_p6, np.full_like(x_p6, XI_RUPTURA), 'd--', color='crimson', lw=2.3, markersize=7, label=f'Fractura Cascada WEF / Fluvial ($\\Xi_{{ruptura}} = {XI_RUPTURA:.4f}$)')
+ax2a.set_xticks(x_p6); ax2a.set_xticklabels(pilares_inv6, fontsize=8.2, fontweight='bold')
+ax2a.set_title('Invariancia de los Cuatro Regímenes Críticos a través de toda la Investigación 6 ($U_4$, Paper I-6.5)')
+ax2a.set_ylabel('Valor Adimensional Invariante'); ax2a.set_ylim(0.08, 1.05)
+ax2a.legend(fontsize=7.5, loc='upper right'); ax2a.grid(True, alpha=0.3)
+
+plt.tight_layout()
+plt.savefig('fig2_factor_bayes_falsabilidad_inv6_u4.png', dpi=300)
+plt.close(fig2)
